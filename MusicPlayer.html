@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Music Player</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .player {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 350px;
+            width: 100%;
+            text-align: center;
+        }
+        .album-art {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto 20px;
+            border-radius: 15px;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 50px;
+            color: white;
+        }
+        .song-info {
+            color: white;
+            margin-bottom: 20px;
+        }
+        .song-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .artist-name {
+            font-size: 14px;
+            opacity: 0.7;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 2px;
+            cursor: pointer;
+            margin-bottom: 10px;
+        }
+        .time-info {
+            display: flex;
+            justify-content: space-between;
+            color: white;
+            font-size: 12px;
+            opacity: 0.7;
+            margin-bottom: 20px;
+        }
+        .progress {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b6b, #4ecdc4);
+            border-radius: 2px;
+            width: 0%;
+            transition: width 0.1s;
+        }
+        .controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.1);
+        }
+        .play-pause {
+            width: 55px;
+            height: 55px;
+            font-size: 20px;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+        }
+        .playlist {
+            max-height: 150px;
+            overflow-y: auto;
+        }
+        .playlist-item {
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            margin-bottom: 3px;
+            border-radius: 5px;
+            cursor: pointer;
+            color: white;
+            font-size: 12px;
+            transition: background 0.3s;
+        }
+        .playlist-item:hover { background: rgba(255, 255, 255, 0.2); }
+        .playlist-item.active { background: linear-gradient(45deg, #ff6b6b, #4ecdc4); }
+    </style>
+</head>
+<body>
+    <div class="player">
+        <div class="album-art">🎵</div>
+        <div class="song-info">
+            <div class="song-title" id="title">Select a song</div>
+            <div class="artist-name" id="artist">No artist</div>
+        </div>
+        <div class="progress-bar" id="progressBar">
+            <div class="progress" id="progress"></div>
+        </div>
+        <div class="time-info">
+            <span id="currentTime">0:00</span>
+            <span id="duration">0:00</span>
+        </div>
+        <div class="controls">
+            <button class="btn" id="prev">⏮</button>
+            <button class="btn play-pause" id="playPause">▶</button>
+            <button class="btn" id="next">⏭</button>
+        </div>
+        <div class="playlist" id="playlist"></div>
+        <audio id="audio"></audio>
+    </div>
+    <script>
+        const audio = document.getElementById('audio');
+        const playPause = document.getElementById('playPause');
+        const title = document.getElementById('title');
+        const artist = document.getElementById('artist');
+        const progress = document.getElementById('progress');
+        const progressBar = document.getElementById('progressBar');
+        const playlistEl = document.getElementById('playlist');
+        const currentTimeEl = document.getElementById('currentTime');
+        const durationEl = document.getElementById('duration');
+        
+        let currentIndex = 0;
+        let isPlaying = false;
+        
+        const songs = [
+            { title: "Shape of You", artist: "Ed Sheeran", src: "shape-of-you.mp3" },
+            { title: "Butter", artist: "BTS", src: "butter.mp3" },
+            { title: "Baby", artist: "Justin Bieber", src: "baby.mp3" }
+        ];
+        
+        function loadSong(index) {
+            const song = songs[index];
+            audio.src = song.src;
+            title.textContent = song.title;
+            artist.textContent = song.artist;
+            renderPlaylist();
+        }
+        
+        function renderPlaylist() {
+            playlistEl.innerHTML = songs.map((song, i) => 
+                `<div class="playlist-item ${i === currentIndex ? 'active' : ''}" onclick="selectSong(${i})">${song.title} - ${song.artist}</div>`
+            ).join('');
+        }
+        
+        function selectSong(index) {
+            currentIndex = index;
+            loadSong(index);
+            play();
+        }
+        
+        function play() {
+            audio.play();
+            isPlaying = true;
+            playPause.textContent = '⏸';
+        }
+        
+        function pause() {
+            audio.pause();
+            isPlaying = false;
+            playPause.textContent = '▶';
+        }
+        
+        playPause.addEventListener('click', () => {
+            isPlaying ? pause() : play();
+        });
+        
+        document.getElementById('prev').addEventListener('click', () => {
+            currentIndex = (currentIndex - 1 + songs.length) % songs.length;
+            loadSong(currentIndex);
+            if (isPlaying) play();
+        });
+        
+        document.getElementById('next').addEventListener('click', () => {
+            currentIndex = (currentIndex + 1) % songs.length;
+            loadSong(currentIndex);
+            if (isPlaying) play();
+        });
+        
+        progressBar.addEventListener('click', (e) => {
+            const width = progressBar.offsetWidth;
+            const clickX = e.offsetX;
+            audio.currentTime = (clickX / width) * audio.duration;
+        });
+        
+        audio.addEventListener('timeupdate', () => {
+            if (audio.duration) {
+                const percent = (audio.currentTime / audio.duration) * 100;
+                progress.style.width = percent + '%';
+                currentTimeEl.textContent = formatTime(audio.currentTime);
+            }
+        });
+        
+        audio.addEventListener('loadedmetadata', () => {
+            durationEl.textContent = formatTime(audio.duration);
+        });
+        
+        function formatTime(time) {
+            if (isNaN(time)) return '0:00';
+            const minutes = Math.floor(time / 60);
+            const seconds = Math.floor(time % 60);
+            return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        }
+        
+        audio.addEventListener('ended', () => {
+            currentIndex = (currentIndex + 1) % songs.length;
+            loadSong(currentIndex);
+            play();
+        });
+        
+        // Initialize
+        loadSong(0);
+    </script>
+</body>
+</html>
